@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, ViewStyle, StyleProp } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../ThemeContext';
 
 interface ScreenProps {
   children: React.ReactNode;
@@ -8,8 +9,17 @@ interface ScreenProps {
 }
 
 export function Screen({ children, style }: ScreenProps) {
+  const { colors } = useTheme();
+
   return (
-    <SafeAreaView style={[styles.container, style]} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[
+        styles.container,
+        { backgroundColor: colors.background },
+        style,
+      ]}
+    >
       {children}
     </SafeAreaView>
   );
@@ -18,8 +28,6 @@ export function Screen({ children, style }: ScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f4f6f9',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    padding: 16,
   },
 });

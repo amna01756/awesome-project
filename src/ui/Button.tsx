@@ -1,6 +1,12 @@
 import React from 'react';
-import { TouchableOpacity, StyleSheet, ViewStyle, StyleProp } from 'react-native';
+import {
+  TouchableOpacity,
+  StyleSheet,
+  ViewStyle,
+  StyleProp,
+} from 'react-native';
 import { AppText } from './AppText';
+import { useTheme } from '../ThemeContext';
 
 type ButtonVariant = 'primary' | 'secondary';
 
@@ -11,22 +17,37 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ title, onPress, variant = 'primary', style }: ButtonProps) {
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  style,
+}: ButtonProps) {
+  const { colors, isDark } = useTheme();
   const isPrimary = variant === 'primary';
 
   return (
     <TouchableOpacity
-      style={[
-        styles.base,
-        isPrimary ? styles.primary : styles.secondary,
-        style,
-      ]}
       onPress={onPress}
       activeOpacity={0.8}
+      style={[
+        styles.button,
+        isPrimary
+          ? { backgroundColor: colors.primary }
+          : {
+              backgroundColor: isDark ? '#272c36' : '#e5e7eb',
+            },
+        style,
+      ]}
     >
       <AppText
         variant="body"
-        style={isPrimary ? styles.primaryText : styles.secondaryText}
+        style={[
+          styles.label,
+          {
+            color: isPrimary ? colors.primaryText : colors.text,
+          },
+        ]}
       >
         {title}
       </AppText>
@@ -35,27 +56,14 @@ export function Button({ title, onPress, variant = 'primary', style }: ButtonPro
 }
 
 const styles = StyleSheet.create({
-  base: {
-    height: 48,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+  button: {
+    paddingVertical: 12,
     paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  primary: {
-    backgroundColor: '#1976d2',
-  },
-  secondary: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-  },
-  primaryText: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  secondaryText: {
-    color: '#111827',
+  label: {
     fontWeight: '600',
   },
 });

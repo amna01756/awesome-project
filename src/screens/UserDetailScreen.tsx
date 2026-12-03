@@ -90,6 +90,7 @@ export function UserDetailScreen({ route }: { route: any; navigation?: any }) {
     post.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  
   if (userLoading && !refreshing) {
     return (
       <SafeAreaView style={styles.centerContainer}>

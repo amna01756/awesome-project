@@ -5,8 +5,7 @@ import { Screen } from '../ui/Screen';
 import { Card } from '../ui/Card';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
-
-const STORAGE_KEY = '@app_settings_v1';
+import { useTheme, SETTINGS_STORAGE_KEY } from '../ThemeContext';
 
 interface SettingsState {
   pushNotifications: boolean;
@@ -30,12 +29,13 @@ const SETTING_OPTIONS: { key: keyof SettingsState; label: string }[] = [
 ];
 
 export function SettingsScreen({ navigation }: { navigation: any }) {
+  const { colors, refreshTheme } = useTheme();
   const [settings, setSettings] = useState<SettingsState>(DEFAULT_SETTINGS);
 
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const saved = await AsyncStorage.getItem(STORAGE_KEY);
+        const saved = await AsyncStorage.getItem(SETTINGS_STORAGE_KEY);
         if (saved) {
           setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(saved) });
         }
@@ -55,7 +55,8 @@ export function SettingsScreen({ navigation }: { navigation: any }) {
 
   const handleSave = async () => {
     try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      await refreshTheme();
       navigation.goBack();
     } catch (error) {
       console.error('Failed to save settings', error);
@@ -82,14 +83,23 @@ export function SettingsScreen({ navigation }: { navigation: any }) {
             return (
               <View
                 key={item.key}
-                style={[styles.row, !isLast && styles.rowBorder]}
+                style={[
+                  styles.row,
+                  !isLast && {
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
               >
                 <AppText variant="body">{item.label}</AppText>
                 <Switch
                   value={settings[item.key]}
                   onValueChange={() => toggleSetting(item.key)}
-                  trackColor={{ false: '#d1d5db', true: '#93c5fd' }}
-                  thumbColor={settings[item.key] ? '#1976d2' : '#f9fafb'}
+                  trackColor={{
+                    false: '#6b7280',
+                    true: '#93c5fd',
+                  }}
+                  thumbColor={settings[item.key] ? colors.primary : '#f9fafb'}
                 />
               </View>
             );
@@ -134,10 +144,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
   },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
   summaryCard: {
     marginTop: 16,
   },
@@ -146,7 +152,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   summaryText: {
-    color: '#374151',
     lineHeight: 22,
   },
   actions: {

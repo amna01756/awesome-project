@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, StyleSheet, TextStyle, StyleProp } from 'react-native';
+import { useTheme } from '../ThemeContext';
 
 type TextVariant = 'title' | 'body' | 'caption';
 
@@ -7,12 +8,27 @@ interface AppTextProps {
   children: React.ReactNode;
   variant?: TextVariant;
   style?: StyleProp<TextStyle>;
-  numberOfLines?: number;
 }
 
-export function AppText({ children, variant = 'body', style, numberOfLines }: AppTextProps) {
+export function AppText({
+  children,
+  variant = 'body',
+  style,
+}: AppTextProps) {
+  const { colors } = useTheme();
+
   return (
-    <Text style={[styles.base, styles[variant], style]} numberOfLines={numberOfLines}>
+    <Text
+      style={[
+        styles.base,
+        variant === 'title' && styles.title,
+        variant === 'caption' && styles.caption,
+        {
+          color: variant === 'caption' ? colors.mutedText : colors.text,
+        },
+        style,
+      ]}
+    >
       {children}
     </Text>
   );
@@ -20,19 +36,13 @@ export function AppText({ children, variant = 'body', style, numberOfLines }: Ap
 
 const styles = StyleSheet.create({
   base: {
-    color: '#111827',
+    fontSize: 16,
   },
   title: {
     fontSize: 24,
     fontWeight: '700',
   },
-  body: {
-    fontSize: 16,
-    fontWeight: '400',
-  },
   caption: {
     fontSize: 13,
-    fontWeight: '400',
-    color: '#6b7280',
   },
 });
