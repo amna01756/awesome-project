@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   NavigationContainer,
   DefaultTheme,
@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TaskProvider } from './src/TaskContext';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
+import { LoginScreen } from './src/screens/LoginScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { UsersScreen } from './src/screens/UsersScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -60,6 +61,7 @@ function MainTabs() {
 
 function RootNavigator() {
   const { isDark, colors, isThemeLoaded } = useTheme();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   if (!isThemeLoaded) {
     return null;
@@ -88,26 +90,34 @@ function RootNavigator() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen
-          name="MainTabs"
-          component={MainTabs}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="UserDetail"
-          component={UserDetailScreen}
-          options={{ title: 'User Detail' }}
-        />
-        <Stack.Screen
-          name="EditProfile"
-          component={EditProfileScreen}
-          options={{ title: 'Edit Profile' }}
-        />
-        <Stack.Screen
-          name="Settings"
-          component={SettingsScreen}
-          options={{ title: 'Settings' }}
-        />
+        {!isLoggedIn ? (
+          <Stack.Screen name="Login" options={{ headerShown: false }}>
+            {() => <LoginScreen onLoginSuccess={() => setIsLoggedIn(true)} />}
+          </Stack.Screen>
+        ) : (
+          <>
+            <Stack.Screen
+              name="MainTabs"
+              component={MainTabs}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="UserDetail"
+              component={UserDetailScreen}
+              options={{ title: 'User Detail' }}
+            />
+            <Stack.Screen
+              name="EditProfile"
+              component={EditProfileScreen}
+              options={{ title: 'Edit Profile' }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{ title: 'Settings' }}
+            />
+          </>
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
