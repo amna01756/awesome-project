@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Screen } from '../ui/Screen';
 import { Card } from '../ui/Card';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
+import { useTheme } from '../ThemeContext';
+import { useAuth } from '../AuthContext';
 
 export interface ProfileData {
   name: string;
@@ -44,6 +46,8 @@ export function ProfileScreen({
   navigation: any;
   route: any;
 }) {
+  const { colors } = useTheme();
+  const { userEmail, signOut } = useAuth();
   const [profile, setProfile] = useState<ProfileData>(INITIAL_PROFILE);
 
   useEffect(() => {
@@ -51,6 +55,21 @@ export function ProfileScreen({
       setProfile(route.params.updatedProfile);
     }
   }, [route?.params?.updatedProfile]);
+
+  const activeEmail = userEmail || profile.email;
+
+  const handleSignOutPress = () => {
+    Alert.alert('Sign out?', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: () => {
+          signOut();
+        },
+      },
+    ]);
+  };
 
   return (
     <Screen style={styles.screenOverride}>
@@ -68,6 +87,9 @@ export function ProfileScreen({
             <AppText variant="title" style={styles.headerName}>
               {profile.name}
             </AppText>
+            <AppText variant="caption" style={styles.headerEmail}>
+              {activeEmail}
+            </AppText>
             <AppText variant="caption" style={styles.headerRole}>
               {profile.role}
             </AppText>
@@ -79,7 +101,7 @@ export function ProfileScreen({
             <AppText variant="caption" style={styles.label}>
               Email
             </AppText>
-            <AppText variant="body">{profile.email}</AppText>
+            <AppText variant="body">{activeEmail}</AppText>
           </View>
           <View style={styles.infoRow}>
             <AppText variant="caption" style={styles.label}>
@@ -99,7 +121,10 @@ export function ProfileScreen({
           <AppText variant="body" style={styles.sectionTitle}>
             About
           </AppText>
-          <AppText variant="body" style={styles.aboutText}>
+          <AppText
+            variant="body"
+            style={[styles.aboutText, { color: colors.mutedText }]}
+          >
             {profile.about}
           </AppText>
         </Card>
@@ -123,13 +148,23 @@ export function ProfileScreen({
           <Button
             title="Edit profile"
             variant="primary"
-            onPress={() => navigation.navigate('EditProfile', { profile })}
+            onPress={() =>
+              navigation.navigate('EditProfile', {
+                profile: { ...profile, email: activeEmail },
+              })
+            }
           />
           <Button
             title="Settings"
             variant="secondary"
             onPress={() => navigation.navigate('Settings')}
-            style={styles.settingsButton}
+            style={styles.actionSpacing}
+          />
+          <Button
+            title="Sign out"
+            variant="secondary"
+            onPress={handleSignOutPress}
+            style={styles.actionSpacing}
           />
         </View>
       </ScrollView>
@@ -146,7 +181,7 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: '#1976d2',
-    height: 140,
+    height: 148,
     paddingHorizontal: 16,
     paddingTop: 20,
     flexDirection: 'row',
@@ -171,6 +206,10 @@ const styles = StyleSheet.create({
   headerName: {
     color: '#ffffff',
     fontSize: 20,
+  },
+  headerEmail: {
+    color: '#e0f2fe',
+    marginTop: 2,
   },
   headerRole: {
     color: '#dbeafe',
@@ -199,7 +238,6 @@ const styles = StyleSheet.create({
   },
   aboutText: {
     lineHeight: 22,
-    color: '#374151',
   },
   skillsContainer: {
     flexDirection: 'row',
@@ -220,7 +258,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 16,
   },
-  settingsButton: {
+  actionSpacing: {
     marginTop: 16,
   },
 });
