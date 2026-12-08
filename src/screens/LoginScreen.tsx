@@ -12,27 +12,26 @@ import { Screen } from '../ui/Screen';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ThemeContext';
-
-interface LoginScreenProps {
-  onLoginSuccess: () => void;
-}
+import { useAuth } from '../AuthContext';
 
 const VALID_EMAIL = 'amna@example.com';
 const VALID_PASSWORD = 'secret1';
 const ERROR_COLOR = '#dc2626';
 
-export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
+export function LoginScreen() {
   const { colors, isDark } = useTheme();
+  const { signIn } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const handleSignIn = () => {
+  const handleSignIn = async () => {
     const trimmedEmail = email.trim();
     let nextEmailError = '';
     let nextPasswordError = '';
@@ -59,7 +58,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
       trimmedEmail.toLowerCase() === VALID_EMAIL &&
       password === VALID_PASSWORD
     ) {
-      onLoginSuccess();
+      await signIn(trimmedEmail.toLowerCase(), rememberMe);
     } else {
       setAuthError('Wrong email or password');
     }
@@ -163,6 +162,29 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
               ) : null}
             </View>
 
+            <TouchableOpacity
+              style={styles.checkboxRow}
+              onPress={() => setRememberMe((prev) => !prev)}
+              activeOpacity={0.7}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  {
+                    borderColor: rememberMe ? colors.primary : colors.border,
+                    backgroundColor: rememberMe ? colors.primary : colors.card,
+                  },
+                ]}
+              >
+                {rememberMe ? (
+                  <AppText variant="caption" style={styles.checkmark}>
+                    ✓
+                  </AppText>
+                ) : null}
+              </View>
+              <AppText variant="body">Remember me</AppText>
+            </TouchableOpacity>
+
             {authError ? (
               <AppText variant="caption" style={styles.authError}>
                 {authError}
@@ -228,6 +250,25 @@ const styles = StyleSheet.create({
   },
   showText: {
     fontWeight: '600',
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  checkmark: {
+    color: '#ffffff',
+    fontWeight: '700',
+    lineHeight: 16,
   },
   errorText: {
     color: ERROR_COLOR,

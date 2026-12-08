@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
 import {
   NavigationContainer,
   DefaultTheme,
@@ -11,6 +12,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TaskProvider } from './src/TaskContext';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
+import { AuthProvider, useAuth } from './src/AuthContext';
+import { AppText } from './src/ui/AppText';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { UsersScreen } from './src/screens/UsersScreen';
@@ -61,10 +64,19 @@ function MainTabs() {
 
 function RootNavigator() {
   const { isDark, colors, isThemeLoaded } = useTheme();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const { userEmail, isAuthLoading } = useAuth();
 
-  if (!isThemeLoaded) {
-    return null;
+  if (!isThemeLoaded || isAuthLoading) {
+    return (
+      <View
+        style={[
+          styles.loadingContainer,
+          { backgroundColor: colors.background },
+        ]}
+      >
+        <AppText variant="body">Loading</AppText>
+      </View>
+    );
   }
 
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
@@ -90,10 +102,12 @@ function RootNavigator() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        {!isLoggedIn ? (
-          <Stack.Screen name="Login" options={{ headerShown: false }}>
-            {() => <LoginScreen onLoginSuccess={() => setIsLoggedIn(true)} />}
-          </Stack.Screen>
+        {!userEmail ? (
+          <Stack.Screen
+            name="Login"
+            component={LoginScreen}
+            options={{ headerShown: false }}
+          />
         ) : (
           <>
             <Stack.Screen
@@ -127,10 +141,20 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <TaskProvider>
-          <RootNavigator />
-        </TaskProvider>
+        <AuthProvider>
+          <TaskProvider>
+            <RootNavigator />
+          </TaskProvider>
+        </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
