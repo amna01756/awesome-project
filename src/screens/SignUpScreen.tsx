@@ -23,10 +23,12 @@ export function SignUpScreen() {
   const { colors } = useTheme();
   const { signUp } = useAuth();
 
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmError, setConfirmError] = useState('');
@@ -37,9 +39,17 @@ export function SignUpScreen() {
     if (isSubmitting) return;
 
     const trimmedEmail = email.trim();
+    let nextNameError = '';
     let nextEmailError = '';
     let nextPasswordError = '';
     let nextConfirmError = '';
+
+    const letterCount = (name.match(/[A-Za-z]/g) || []).length;
+    if (!name.trim()) {
+      nextNameError = 'Name is required.';
+    } else if (letterCount < 2) {
+      nextNameError = 'Name must contain at least 2 letters.';
+    }
 
     if (!trimmedEmail) {
       nextEmailError = 'Email is required.';
@@ -57,12 +67,13 @@ export function SignUpScreen() {
       nextConfirmError = 'Passwords do not match.';
     }
 
+    setNameError(nextNameError);
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
     setConfirmError(nextConfirmError);
     setFormError('');
 
-    if (nextEmailError || nextPasswordError || nextConfirmError) {
+    if (nextNameError || nextEmailError || nextPasswordError || nextConfirmError) {
       return;
     }
 
@@ -133,6 +144,17 @@ export function SignUpScreen() {
           <AppText variant="title" style={styles.title}>
             Create your account
           </AppText>
+
+          {renderField(
+            'Name',
+            name,
+            (text) => {
+              setName(text);
+              if (nameError) setNameError('');
+            },
+            nameError,
+            { placeholder: 'Enter your name', autoCapitalize: 'words' },
+          )}
 
           {renderField(
             'Email',
