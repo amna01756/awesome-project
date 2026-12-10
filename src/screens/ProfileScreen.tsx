@@ -56,6 +56,7 @@ export function ProfileScreen({
     }
   }, [route?.params?.updatedProfile]);
 
+  const activeName = profile.name;
   const activeEmail = userEmail || profile.email;
 
   const handleSignOutPress = () => {
@@ -80,12 +81,12 @@ export function ProfileScreen({
         <View style={styles.header}>
           <View style={styles.avatarCircle}>
             <AppText variant="title" style={styles.avatarText}>
-              {getInitials(profile.name)}
+              {getInitials(activeName)}
             </AppText>
           </View>
           <View style={styles.headerInfo}>
             <AppText variant="title" style={styles.headerName}>
-              {profile.name}
+              {activeName}
             </AppText>
             <AppText variant="caption" style={styles.headerEmail}>
               {activeEmail}
@@ -150,7 +151,7 @@ export function ProfileScreen({
             variant="primary"
             onPress={() =>
               navigation.navigate('EditProfile', {
-                profile: { ...profile, email: activeEmail },
+                profile: { ...profile, name: activeName, email: activeEmail },
               })
             }
           />

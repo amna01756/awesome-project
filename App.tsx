@@ -15,6 +15,7 @@ import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { AuthProvider, useAuth } from './src/AuthContext';
 import { AppText } from './src/ui/AppText';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { SignUpScreen } from './src/screens/SignUpScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { UsersScreen } from './src/screens/UsersScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -103,11 +104,18 @@ function RootNavigator() {
         }}
       >
         {!userEmail ? (
-          <Stack.Screen
-            name="Login"
-            component={LoginScreen}
-            options={{ headerShown: false }}
-          />
+          <>
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="SignUp"
+              component={SignUpScreen}
+              options={{ title: 'Create account' }}
+            />
+          </>
         ) : (
           <>
             <Stack.Screen

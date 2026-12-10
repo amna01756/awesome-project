@@ -8,17 +8,20 @@ import {
   Platform,
   StyleSheet,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Screen } from '../ui/Screen';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ThemeContext';
 import { useAuth } from '../AuthContext';
 
-const VALID_EMAIL = 'amna@example.com';
-const VALID_PASSWORD = 'secret1';
 const ERROR_COLOR = '#dc2626';
 
+// Something before the @, then a domain with a dot in it (e.g. name@site.com).
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function LoginScreen() {
+  const navigation = useNavigation<any>();
   const { colors, isDark } = useTheme();
   const { signIn } = useAuth();
 
@@ -38,8 +41,8 @@ export function LoginScreen() {
 
     if (!trimmedEmail) {
       nextEmailError = 'Email is required.';
-    } else if (!trimmedEmail.includes('@')) {
-      nextEmailError = 'Enter a valid email.';
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      nextEmailError = 'Enter a valid email, like name@example.com.';
     }
 
     if (password.length < 6) {
@@ -54,12 +57,8 @@ export function LoginScreen() {
       return;
     }
 
-    if (
-      trimmedEmail.toLowerCase() === VALID_EMAIL &&
-      password === VALID_PASSWORD
-    ) {
-      await signIn(trimmedEmail.toLowerCase(), rememberMe);
-    } else {
+    const success = await signIn(trimmedEmail, password, rememberMe);
+    if (!success) {
       setAuthError('Wrong email or password');
     }
   };
@@ -197,6 +196,13 @@ export function LoginScreen() {
               onPress={handleSignIn}
               style={styles.signInButton}
             />
+
+            <Button
+              title="Create account"
+              variant="secondary"
+              onPress={() => navigation.navigate('SignUp')}
+              style={styles.createAccountButton}
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -281,5 +287,8 @@ const styles = StyleSheet.create({
   },
   signInButton: {
     marginTop: 4,
+  },
+  createAccountButton: {
+    marginTop: 12,
   },
 });

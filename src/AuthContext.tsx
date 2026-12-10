@@ -3,10 +3,28 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const AUTH_EMAIL_KEY = '@signed_in_email';
 
+const ACCOUNTS_KEY = '@accounts';
+
+// Demo account that always works. Accounts created on the sign-up screen are
+// stored on the device only; replace this with a real auth backend before release.
+const DEMO_ACCOUNTS: Record<string, string> = {
+  'amna@example.com': 'secret1',
+};
+
+async function loadAccounts(): Promise<Record<string, string>> {
+  const raw = await AsyncStorage.getItem(ACCOUNTS_KEY);
+  return { ...DEMO_ACCOUNTS, ...(raw ? JSON.parse(raw) : {}) };
+}
+
 interface AuthContextType {
   userEmail: string | null;
   isAuthLoading: boolean;
-  signIn: (email: string, rememberMe: boolean) => Promise<void>;
+  signIn: (
+    email: string,
+    password: string,
+    rememberMe: boolean,
+  ) => Promise<boolean>;
+  signUp: (email: string, password: string) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 
@@ -33,13 +51,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadSavedEmail();
   }, []);
 
-  const signIn = async (email: string, rememberMe: boolean) => {
+  const signIn = async (
+    email: string,
+    password: string,
+    rememberMe: boolean,
+  ): Promise<boolean> => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const accounts = await loadAccounts();
+    if (accounts[normalizedEmail] !== password) {
+      return false;
+    }
+    email = normalizedEmail;
+
     if (rememberMe) {
       await AsyncStorage.setItem(AUTH_EMAIL_KEY, email);
     } else {
       await AsyncStorage.removeItem(AUTH_EMAIL_KEY);
     }
     setUserEmail(email);
+    return true;
+  };
+
+  // Returns false if an account with this email already exists.
+  const signUp = async (email: string, password: string): Promise<boolean> => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const accounts = await loadAccounts();
+    if (accounts[normalizedEmail] !== undefined) {
+      return false;
+    }
+
+    const raw = await AsyncStorage.getItem(ACCOUNTS_KEY);
+    const stored = raw ? JSON.parse(raw) : {};
+    stored[normalizedEmail] = password;
+    await AsyncStorage.setItem(ACCOUNTS_KEY, JSON.stringify(stored));
+
+    await AsyncStorage.setItem(AUTH_EMAIL_KEY, normalizedEmail);
+    setUserEmail(normalizedEmail);
+    return true;
   };
 
   const signOut = async () => {
@@ -49,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ userEmail, isAuthLoading, signIn, signOut }}
+      value={{ userEmail, isAuthLoading, signIn, signUp, signOut }}
     >
       {children}
     </AuthContext.Provider>
