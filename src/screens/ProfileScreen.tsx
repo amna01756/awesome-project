@@ -47,7 +47,7 @@ export function ProfileScreen({
   route: any;
 }) {
   const { colors } = useTheme();
-  const { userEmail, signOut } = useAuth();
+  const { userEmail, userName, signOut } = useAuth();
   const [profile, setProfile] = useState<ProfileData>(INITIAL_PROFILE);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function ProfileScreen({
     }
   }, [route?.params?.updatedProfile]);
 
-  const activeName = profile.name;
+  const activeName = userName || profile.name;
   const activeEmail = userEmail || profile.email;
 
   const handleSignOutPress = () => {
@@ -154,6 +154,12 @@ export function ProfileScreen({
                 profile: { ...profile, name: activeName, email: activeEmail },
               })
             }
+          />
+          <Button
+            title="Change password"
+            variant="secondary"
+            onPress={() => navigation.navigate('ChangePassword')}
+            style={styles.actionSpacing}
           />
           <Button
             title="Settings"

@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import {
   View,
   TextInput,
+  TouchableOpacity,
   KeyboardAvoidingView,
   ScrollView,
   Platform,
   StyleSheet,
-  TextInputProps,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Screen } from '../ui/Screen';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
@@ -16,54 +17,74 @@ import { useAuth } from '../AuthContext';
 
 const ERROR_COLOR = '#dc2626';
 
-// Something before the @, then a domain with a dot in it (e.g. name@site.com).
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function isValidEmailFormat(email: string): boolean {
+  const atIndex = email.indexOf('@');
+  if (atIndex <= 0) {
+    return false;
+  }
+  const afterAt = email.slice(atIndex + 1);
+  return (
+    afterAt.includes('.') &&
+    !afterAt.startsWith('.') &&
+    !afterAt.endsWith('.')
+  );
+}
+
+function hasNumber(value: string): boolean {
+  return /\d/.test(value);
+}
 
 export function SignUpScreen() {
-  const { colors } = useTheme();
-  const { signUp } = useAuth();
+  const navigation = useNavigation<any>();
+  const { colors, isDark } = useTheme();
+  const { createAccount } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmError, setConfirmError] = useState('');
-  const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSignUp = async () => {
-    if (isSubmitting) return;
-
+  const handleCreateAccount = async () => {
+    const trimmedName = name.trim();
     const trimmedEmail = email.trim();
-    let nextNameError = '';
-    let nextEmailError = '';
-    let nextPasswordError = '';
-    let nextConfirmError = '';
+    const normalizedEmail = trimmedEmail.toLowerCase();
 
-    const letterCount = (name.match(/[A-Za-z]/g) || []).length;
-    if (!name.trim()) {
+    let nextNameError = '';
+    if (!trimmedName) {
       nextNameError = 'Name is required.';
-    } else if (letterCount < 2) {
-      nextNameError = 'Name must contain at least 2 letters.';
+    } else if (trimmedName.length < 2) {
+      nextNameError = 'Use at least 2 letters.';
     }
 
+    let nextEmailError = '';
     if (!trimmedEmail) {
       nextEmailError = 'Email is required.';
-    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      nextEmailError = 'Enter a valid email, like name@example.com.';
+    } else if (!isValidEmailFormat(trimmedEmail)) {
+      nextEmailError = 'Enter a valid email.';
     }
 
-    if (password.length < 6) {
+    let nextPasswordError = '';
+    if (!password) {
+      nextPasswordError = 'Password is required.';
+    } else if (password.length < 6) {
       nextPasswordError = 'Use at least 6 characters.';
-    } else if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      nextPasswordError = 'Use both letters and numbers.';
+    } else if (!hasNumber(password)) {
+      nextPasswordError = 'Include at least one number.';
     }
 
-    if (confirmPassword !== password) {
+    let nextConfirmError = '';
+    if (!confirmPassword) {
+      nextConfirmError = 'Confirm your password.';
+    } else if (confirmPassword !== password) {
       nextConfirmError = 'Passwords do not match.';
     }
 
@@ -71,64 +92,33 @@ export function SignUpScreen() {
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
     setConfirmError(nextConfirmError);
-    setFormError('');
 
-    if (nextNameError || nextEmailError || nextPasswordError || nextConfirmError) {
+    if (
+      nextNameError ||
+      nextEmailError ||
+      nextPasswordError ||
+      nextConfirmError
+    ) {
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // On success the user is signed in and the navigator switches to the app.
-      const created = await signUp(trimmedEmail, password);
-      if (!created) {
-        setFormError('An account with this email already exists.');
+      const result = await createAccount(
+        trimmedName,
+        normalizedEmail,
+        password,
+        true
+      );
+      if (!result.ok && result.error) {
+        setEmailError(result.error);
       }
-    } catch (error) {
-      console.warn('Failed to create account:', error);
-      setFormError('Could not create the account. Try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const renderField = (
-    label: string,
-    value: string,
-    onChange: (text: string) => void,
-    error: string,
-    inputProps: TextInputProps,
-  ) => (
-    <View style={styles.fieldGroup}>
-      <AppText variant="body" style={styles.label}>
-        {label}
-      </AppText>
-      <TextInput
-        value={value}
-        onChangeText={(text) => {
-          onChange(text);
-          if (formError) setFormError('');
-        }}
-        placeholderTextColor={colors.mutedText}
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={[
-          styles.input,
-          {
-            backgroundColor: colors.card,
-            color: colors.text,
-            borderColor: error ? ERROR_COLOR : colors.border,
-          },
-        ]}
-        {...inputProps}
-      />
-      {error ? (
-        <AppText variant="caption" style={styles.errorText}>
-          {error}
-        </AppText>
-      ) : null}
-    </View>
-  );
+  const toggleColor = isDark ? '#60a5fa' : colors.primary;
 
   return (
     <Screen>
@@ -141,66 +131,182 @@ export function SignUpScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AppText variant="title" style={styles.title}>
-            Create your account
-          </AppText>
-
-          {renderField(
-            'Name',
-            name,
-            (text) => {
-              setName(text);
-              if (nameError) setNameError('');
-            },
-            nameError,
-            { placeholder: 'Enter your name', autoCapitalize: 'words' },
-          )}
-
-          {renderField(
-            'Email',
-            email,
-            (text) => {
-              setEmail(text);
-              if (emailError) setEmailError('');
-            },
-            emailError,
-            { placeholder: 'Enter your email', keyboardType: 'email-address' },
-          )}
-
-          {renderField(
-            'Password',
-            password,
-            (text) => {
-              setPassword(text);
-              if (passwordError) setPasswordError('');
-            },
-            passwordError,
-            { placeholder: '6+ characters, letters and numbers', secureTextEntry: true },
-          )}
-
-          {renderField(
-            'Confirm password',
-            confirmPassword,
-            (text) => {
-              setConfirmPassword(text);
-              if (confirmError) setConfirmError('');
-            },
-            confirmError,
-            { placeholder: 'Re-enter your password', secureTextEntry: true },
-          )}
-
-          {formError ? (
-            <AppText variant="caption" style={styles.formError}>
-              {formError}
+          <View style={styles.formContainer}>
+            <AppText variant="title" style={styles.title}>
+              Create account
             </AppText>
-          ) : null}
 
-          <Button
-            title={isSubmitting ? 'Creating account…' : 'Create account'}
-            variant="primary"
-            onPress={handleSignUp}
-            style={styles.submitButton}
-          />
+            <View style={styles.fieldGroup}>
+              <AppText variant="body" style={styles.label}>
+                Name
+              </AppText>
+              <TextInput
+                value={name}
+                onChangeText={(text) => {
+                  setName(text);
+                  if (nameError) setNameError('');
+                }}
+                placeholder="Enter your name"
+                placeholderTextColor={colors.mutedText}
+                autoCapitalize="words"
+                autoCorrect={false}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.card,
+                    color: colors.text,
+                    borderColor: nameError ? ERROR_COLOR : colors.border,
+                  },
+                ]}
+              />
+              {nameError ? (
+                <AppText variant="caption" style={styles.errorText}>
+                  {nameError}
+                </AppText>
+              ) : null}
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <AppText variant="body" style={styles.label}>
+                Email
+              </AppText>
+              <TextInput
+                value={email}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  if (emailError) setEmailError('');
+                }}
+                placeholder="Enter your email"
+                placeholderTextColor={colors.mutedText}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.card,
+                    color: colors.text,
+                    borderColor: emailError ? ERROR_COLOR : colors.border,
+                  },
+                ]}
+              />
+              {emailError ? (
+                <AppText variant="caption" style={styles.errorText}>
+                  {emailError}
+                </AppText>
+              ) : null}
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <AppText variant="body" style={styles.label}>
+                Password
+              </AppText>
+              <View
+                style={[
+                  styles.passwordWrapper,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: passwordError ? ERROR_COLOR : colors.border,
+                  },
+                ]}
+              >
+                <TextInput
+                  value={password}
+                  onChangeText={(text) => {
+                    setPassword(text);
+                    if (passwordError) setPasswordError('');
+                  }}
+                  placeholder="Create a password"
+                  placeholderTextColor={colors.mutedText}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={[styles.passwordInput, { color: colors.text }]}
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  style={styles.showButton}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <AppText
+                    variant="caption"
+                    style={[styles.showText, { color: toggleColor }]}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+              {passwordError ? (
+                <AppText variant="caption" style={styles.errorText}>
+                  {passwordError}
+                </AppText>
+              ) : null}
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <AppText variant="body" style={styles.label}>
+                Confirm password
+              </AppText>
+              <View
+                style={[
+                  styles.passwordWrapper,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: confirmError ? ERROR_COLOR : colors.border,
+                  },
+                ]}
+              >
+                <TextInput
+                  value={confirmPassword}
+                  onChangeText={(text) => {
+                    setConfirmPassword(text);
+                    if (confirmError) setConfirmError('');
+                  }}
+                  placeholder="Confirm your password"
+                  placeholderTextColor={colors.mutedText}
+                  secureTextEntry={!showConfirmPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={[styles.passwordInput, { color: colors.text }]}
+                />
+                <TouchableOpacity
+                  onPress={() => setShowConfirmPassword((prev) => !prev)}
+                  style={styles.showButton}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <AppText
+                    variant="caption"
+                    style={[styles.showText, { color: toggleColor }]}
+                  >
+                    {showConfirmPassword ? 'Hide' : 'Show'}
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+              {confirmError ? (
+                <AppText variant="caption" style={styles.errorText}>
+                  {confirmError}
+                </AppText>
+              ) : null}
+            </View>
+
+            <Button
+              title="Create account"
+              variant="primary"
+              onPress={() => {
+                if (!isSubmitting) {
+                  void handleCreateAccount();
+                }
+              }}
+              style={styles.submitButton}
+            />
+
+            <Button
+              title="Back to sign in"
+              variant="secondary"
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
+            />
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -215,6 +321,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     paddingVertical: 24,
+  },
+  formContainer: {
+    width: '100%',
   },
   title: {
     marginBottom: 24,
@@ -233,16 +342,32 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
   },
+  passwordWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 16,
+  },
+  showButton: {
+    paddingLeft: 12,
+  },
+  showText: {
+    fontWeight: '600',
+  },
   errorText: {
     color: ERROR_COLOR,
     marginTop: 6,
   },
-  formError: {
-    color: ERROR_COLOR,
-    marginBottom: 12,
-    fontWeight: '600',
-  },
   submitButton: {
-    marginTop: 4,
+    marginTop: 8,
+  },
+  backButton: {
+    marginTop: 12,
   },
 });
