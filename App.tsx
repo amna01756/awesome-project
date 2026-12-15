@@ -21,6 +21,7 @@ import { UsersScreen } from './src/screens/UsersScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { UserDetailScreen } from './src/screens/UserDetailScreen';
 import { EditProfileScreen } from './src/screens/EditProfileScreen';
+import { ChangePasswordScreen } from './src/screens/ChangePasswordScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 
 const Stack = createNativeStackNavigator();
@@ -132,6 +133,11 @@ function RootNavigator() {
               name="EditProfile"
               component={EditProfileScreen}
               options={{ title: 'Edit Profile' }}
+            />
+            <Stack.Screen
+              name="ChangePassword"
+              component={ChangePasswordScreen}
+              options={{ title: 'Change password' }}
             />
             <Stack.Screen
               name="Settings"
